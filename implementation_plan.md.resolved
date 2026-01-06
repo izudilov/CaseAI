@@ -1,34 +1,41 @@
-# Проектирование Базы Данных (PostgreSQL)
+# Implementation Plan - System Settings & AI Prompt
 
-## Цель
-Создать надежную схему базы данных, поддерживающую:
-1.  Сложную связь: Один кейс проверяет несколько компетенций.
-2.  Версионирование контента (кейсы, индикаторы, промпты могут меняться, история оценок должна оставаться консистентной).
-3.  Хранение детальных результатов оценки LLM (evidence, reasoning, tokens).
-4.  Процесс апелляции и ручной проверки.
+## Goal Description
+Implement a "System Settings" section in the Admin Panel to allow configuring critical system parameters at runtime without redeployment.
+Key settings: `OPENAI_API_KEY`, `SYSTEM_PROMPT`, and potentially database connection strings (though changing DB str at runtime is risky).
+Ensure the **Worker** reads these settings from the database dynamically.
 
-## Пользовательское ревью
+## User Review Required
 > [!IMPORTANT]
-> Обратите внимание на таблицу `case_competency_link`. Это ключевое звено новой архитектуры.
-> Также важна таблица `llm_evaluation_log`, которая будет хранить сырые ответы для отладки и дообучения.
+> Changing `SYSTEM_PROMPT` will logically affect **new** assessments. Old assessments already processed will remain as is (unless re-processed).
+> Changing `OPENAI_API_KEY` takes effect immediately for the next worker run.
 
-## Предлагаемые изменения (Новые файлы)
+## Proposed Changes
 
-### [NEW] [database_schema.md](file:///C:/Users/izudi/.gemini/antigravity/brain/e1a7f56c-d274-40ae-9fc2-f748a80b5433/database_schema.md)
-Файл будет содержать:
-1.  **ER-диаграмму** в формате Mermaid.
-2.  **Описание таблиц** и полей на русском языке.
-3.  **Обоснование типов данных** (например, использование `JSONB` для гибких полей).
+### Backend - Admin API
+#### [MODIFY] [internal/api_admin/main.py](file:///C:/Users/izudi/.gemini/antigravity/scratch/scorm-llm-assessment/backend/functions/api_admin/main.py)
+- Add `handle_get_config(db)`: Returns list of known config keys.
+- Add `handle_update_config(body, db)`: Updates or creates config keys.
 
-## Ключевые сущности
-1.  **Content**: `Competencies`, `Indicators`, `Cases` (с версионностью).
-2.  **Links**: `CaseCompetencies` (M2M).
-3.  **Process**: `Sessions`, `Answers`.
-4.  **Results**: `LLM_Scores`, `Human_Reviews`.
-5.  **System**: `Config`, `AuditLog`.
+### Backend - Worker
+#### [MODIFY] [backend/functions/worker/main.py](file:///C:/Users/izudi/.gemini/antigravity/scratch/scorm-llm-assessment/backend/functions/worker/main.py)
+- Refactor initialization to fetch `SYSTEM_PROMPT` and `API_KEY` from [SystemConfig](file:///C:/Users/izudi/.gemini/antigravity/scratch/scorm-llm-assessment/backend/shared/database/models_db.py#123-129) table before processing.
+- Fallback to Environment Variables if DB config is missing.
 
-## План верификации
-Проверка схемы будет выполнена путем ментального моделирования ключевых сценариев:
-1.  "Сотрудник проходит кейс №1": проверяем, как подтягиваются все связанные компетенции.
-2.  "LLM вернула ответ": проверяем, куда писать скор по каждому индикатору.
-3.  "Администратор изменил формулировку индикатора": проверяем, как создается новая версия и не ломаются ли старые отчеты.
+### Frontend - Admin Panel
+#### [MODIFY] [frontend/admin.html](file:///C:/Users/izudi/.gemini/antigravity/scratch/scorm-llm-assessment/frontend/admin.html)
+- Add "Settings" tab.
+- Add TextArea for `SYSTEM_PROMPT`.
+- Add Input for `OPENAI_API_KEY`.
+- Add "Save" button.
+
+#### [MODIFY] [frontend/assets/js/admin.js](file:///C:/Users/izudi/.gemini/antigravity/scratch/scorm-llm-assessment/frontend/assets/js/admin.js)
+- Fetch current settings on tab load.
+- Handle save logic.
+
+## Verification Plan
+### Manual Verification
+1.  Open Admin Panel -> Settings.
+2.  Change `SYSTEM_PROMPT` text (e.g., add a specific keyword).
+3.  Run a test assessment (using `test_worker.py` or similar).
+4.  Verify in logs/results that the new prompt was used.
