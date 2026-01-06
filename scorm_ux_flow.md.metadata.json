@@ -1,0 +1,5 @@
+{
+  "artifactType":  "ARTIFACT_TYPE_OTHER",
+  "summary":  "UX-каркас (Screen Flow) для SCORM-пакета пользователя.\nОписывает 4 основных состояния интерфейса:\n1. Welcome Screen (Старт)\n2. Case Screen (Решение кейса)\n3. Processing Screen (Ожидание)\n4. Results Screens (Детальная ОС)\nВключает описание взаимодействия пользователя с каждым экраном.",
+  "updatedAt":  "2026-01-06T13:07:50.541402700Z"
+}

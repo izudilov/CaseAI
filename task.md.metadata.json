@@ -1,0 +1,6 @@
+{
+  "artifactType":  "ARTIFACT_TYPE_TASK",
+  "summary":  "Обновление статуса задач.\nFrontend (SCORM) реализован (верстка + логика).\nСледующий шаг: Запуск Worker (Process Pending Answers).",
+  "updatedAt":  "2026-01-06T14:59:57.661540900Z",
+  "version":  "5"
+}
